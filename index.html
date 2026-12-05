@@ -1,0 +1,197 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watauga County Computer Music Center</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+      background: #ff69ff;
+      color: white;
+      font-family: sans-serif;
+    }
+
+    /* Decorative text moving behind the page content */
+    .bouncing-text {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      pointer-events: none;
+      color: #000;
+      opacity: 0.22;
+      font-size: clamp(2rem, 7vw, 3.5rem);
+      font-weight: 800;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .box {
+      padding: clamp(1.25rem, 5vw, 3rem);
+      background: black;
+      border-radius: 1rem;
+      box-shadow: 0 8px 24px #0003;
+    }
+
+    .box h1 {
+      margin: 0 0 1.5rem;
+      font-size: clamp(2rem, 7vw, 3.5rem);
+    }
+
+    .rainbow-paragraph {
+      width: fit-content;
+      background: linear-gradient(
+        90deg,
+        #ff3030,
+        #ff9d00,
+        #fff000,
+        #30e85b,
+        #36baff,
+        #bd5cff
+      );
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      font-weight: bold;
+    }
+
+    .workshops {
+      margin-top: 2.5rem;
+      padding: 1.25rem;
+      border: 1px solid #ffffff55;
+      border-radius: 0.75rem;
+    }
+
+    a {
+      color: #ff9dff;
+      overflow-wrap: anywhere;
+    }
+
+    a:hover {
+      color: white;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bouncing-text {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bouncing-text" id="bouncingText" aria-hidden="true">
+    WCCMC.NET
+  </div>
+
+  <main>
+    <div class="box">
+      <header>
+        <h1>WCCMC.NET</h1>
+      </header>
+
+      <p>
+        The Watauga County Computer Music Center is a community of practice
+        for folks interested in electronic music, sound design, and synthesizers.
+      </p>
+
+      <section class="workshops" aria-labelledby="workshops-heading">
+        <h2 class="rainbow-paragraph" id="workshops-heading">
+          Upcoming Workshops
+        </h2>
+        <p class="rainbow-paragraph">
+          Sunday, December 5, 7–9pm @ Huzzah Books
+        </p>
+      </section>
+
+      <section class="workshops" aria-labelledby="resources-heading">
+        <h2 id="resources-heading">Resources</h2>
+        <p>
+          <a href="https://vcvrack.com/Rack#get" target="_blank" rel="noopener noreferrer">
+            VCV Rack 2 - Virtual Eurorack Studio
+          </a>
+        </p>
+        <p>
+          <a href="https://drive.proton.me/urls/6N1GS3ZGGM#OFzdSXidkrqx" target="_blank" rel="noopener noreferrer">
+            VCV rack tutorials
+          </a>
+        </p>
+      </section>
+
+      <p>
+        Email us to join our mailing list and stay up to date on workshops
+        and other happenings:
+        <a href="mailto:wataugacountycomputermusiccenter@proton.me">
+          wataugacountycomputermusiccenter@proton.me
+        </a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const text = document.getElementById("bouncingText");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let x = 40;
+    let y = 40;
+    let dx = 2;
+    let dy = 1.5;
+    let width = 0;
+    let height = 0;
+
+    function measureText() {
+      const bounds = text.getBoundingClientRect();
+      width = bounds.width;
+      height = bounds.height;
+
+      // Keep the text inside the viewport after resizing.
+      x = Math.min(x, Math.max(0, window.innerWidth - width));
+      y = Math.min(y, Math.max(0, window.innerHeight - height));
+    }
+
+    function animate() {
+      const maxX = Math.max(0, window.innerWidth - width);
+      const maxY = Math.max(0, window.innerHeight - height);
+
+      x += dx;
+      y += dy;
+
+      if (x <= 0 || x >= maxX) {
+        dx *= -1;
+        x = Math.max(0, Math.min(x, maxX));
+      }
+
+      if (y <= 0 || y >= maxY) {
+        dy *= -1;
+        y = Math.max(0, Math.min(y, maxY));
+      }
+
+      text.style.transform = `translate(${x}px, ${y}px)`;
+      requestAnimationFrame(animate);
+    }
+
+    if (!reducedMotion.matches) {
+      measureText();
+      window.addEventListener("resize", measureText);
+      requestAnimationFrame(animate);
+    }
+  </script>
+</body>
+</html>
