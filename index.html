@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -30,10 +29,25 @@
       pointer-events: none;
       color: #000;
       opacity: 0.22;
-      font-size: clamp(2rem, 7vw, 3.5rem);
+      font-size: clamp(1.5rem, 6vw, 3.5rem);
       font-weight: 800;
       white-space: nowrap;
       will-change: transform;
+    }
+
+    .bouncing-text.rainbow {
+      background: linear-gradient(
+        90deg,
+        #ff3030,
+        #ff9d00,
+        #fff000,
+        #30e85b,
+        #36baff,
+        #bd5cff
+      );
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
     }
 
     main {
@@ -97,9 +111,7 @@
 </head>
 
 <body>
-  <div class="bouncing-text" id="bouncingText" aria-hidden="true">
-    WCCMC.NET
-  </div>
+  <div id="bouncingTextLayer" aria-hidden="true"></div>
 
   <main>
     <div class="box">
@@ -146,50 +158,167 @@
   </main>
 
   <script>
-    const text = document.getElementById("bouncingText");
+    const layer = document.getElementById("bouncingTextLayer");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const textCount = 27;
+    const texts = [];
 
-    let x = 40;
-    let y = 40;
-    let dx = 2;
-    let dy = 1.5;
-    let width = 0;
-    let height = 0;
+    let lastTime = 0;
+    let nextSyncAt = 0;
+    let syncUntil = 0;
+    let syncVelocity = { x: 0, y: 0 };
 
-    function measureText() {
-      const bounds = text.getBoundingClientRect();
-      width = bounds.width;
-      height = bounds.height;
-
-      // Keep the text inside the viewport after resizing.
-      x = Math.min(x, Math.max(0, window.innerWidth - width));
-      y = Math.min(y, Math.max(0, window.innerHeight - height));
+    function randomBetween(min, max) {
+      return Math.random() * (max - min) + min;
     }
 
-    function animate() {
-      const maxX = Math.max(0, window.innerWidth - width);
-      const maxY = Math.max(0, window.innerHeight - height);
+    function randomVelocity() {
+      const angle = randomBetween(0, Math.PI * 2);
+      const speed = randomBetween(0.7, 2.8);
 
-      x += dx;
-      y += dy;
+      return {
+        x: Math.cos(angle) * speed,
+        y: Math.sin(angle) * speed
+      };
+    }
 
-      if (x <= 0 || x >= maxX) {
-        dx *= -1;
-        x = Math.max(0, Math.min(x, maxX));
+    function alternatingCase(value) {
+      let letterIndex = 0;
+
+      return [...value].map(character => {
+        if (!/[a-z]/i.test(character)) return character;
+
+        const result = letterIndex % 2 === 0
+          ? character.toLowerCase()
+          : character.toUpperCase();
+
+        letterIndex++;
+        return result;
+      }).join("");
+    }
+
+    function shuffled(items) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
       }
 
-      if (y <= 0 || y >= maxY) {
-        dy *= -1;
-        y = Math.max(0, Math.min(y, maxY));
+      return items;
+    }
+
+    function createText(format) {
+      const element = document.createElement("div");
+      element.className = "bouncing-text";
+
+      if (format === "rainbow") {
+        element.classList.add("rainbow");
+        element.textContent = "WCCMC.NET";
+      } else if (format === "alternating") {
+        element.textContent = alternatingCase("WCCMC.NET");
+      } else {
+        element.textContent = "WCCMC.NET";
       }
 
-      text.style.transform = `translate(${x}px, ${y}px)`;
+      element.style.fontSize =
+        `clamp(${randomBetween(1.3, 2.4)}rem, ${randomBetween(4, 7)}vw, ${randomBetween(2.5, 4)}rem)`;
+      element.style.opacity = randomBetween(0.12, 0.28).toFixed(2);
+      layer.appendChild(element);
+
+      const bounds = element.getBoundingClientRect();
+      const velocity = randomVelocity();
+
+      return {
+        element,
+        x: randomBetween(0, Math.max(0, window.innerWidth - bounds.width)),
+        y: randomBetween(0, Math.max(0, window.innerHeight - bounds.height)),
+        dx: velocity.x,
+        dy: velocity.y,
+        width: bounds.width,
+        height: bounds.height,
+        wasSyncing: false
+      };
+    }
+
+    function measureTexts() {
+      for (const text of texts) {
+        const bounds = text.element.getBoundingClientRect();
+        text.width = bounds.width;
+        text.height = bounds.height;
+        text.x = Math.min(text.x, Math.max(0, window.innerWidth - text.width));
+        text.y = Math.min(text.y, Math.max(0, window.innerHeight - text.height));
+      }
+    }
+
+    function scheduleSync(now) {
+      nextSyncAt = now + randomBetween(7000, 14000);
+    }
+
+    function beginSync(now) {
+      syncVelocity = randomVelocity();
+      syncUntil = now + randomBetween(900, 1700);
+      scheduleSync(now);
+    }
+
+    function animate(now) {
+      const delta = lastTime ? Math.min((now - lastTime) / 16.67, 2) : 1;
+      lastTime = now;
+
+      if (now >= nextSyncAt) {
+        beginSync(now);
+      }
+
+      for (const text of texts) {
+        const syncing = now < syncUntil;
+
+        if (syncing) {
+          text.x += syncVelocity.x * delta;
+          text.y += syncVelocity.y * delta;
+          text.wasSyncing = true;
+        } else {
+          if (text.wasSyncing) {
+            const velocity = randomVelocity();
+            text.dx = velocity.x;
+            text.dy = velocity.y;
+            text.wasSyncing = false;
+          }
+
+          text.x += text.dx * delta;
+          text.y += text.dy * delta;
+        }
+
+        const maxX = Math.max(0, window.innerWidth - text.width);
+        const maxY = Math.max(0, window.innerHeight - text.height);
+
+        if (text.x <= 0 || text.x >= maxX) {
+          text.x = Math.max(0, Math.min(text.x, maxX));
+          if (!syncing) text.dx *= -1;
+        }
+
+        if (text.y <= 0 || text.y >= maxY) {
+          text.y = Math.max(0, Math.min(text.y, maxY));
+          if (!syncing) text.dy *= -1;
+        }
+
+        text.element.style.transform = `translate(${text.x}px, ${text.y}px)`;
+      }
+
       requestAnimationFrame(animate);
     }
 
     if (!reducedMotion.matches) {
-      measureText();
-      window.addEventListener("resize", measureText);
+      const formats = shuffled([
+        ...Array(9).fill("rainbow"),
+        ...Array(9).fill("alternating"),
+        ...Array(9).fill("plain")
+      ]);
+
+      for (const format of formats) {
+        texts.push(createText(format));
+      }
+
+      measureTexts();
+      scheduleSync(performance.now());
+      window.addEventListener("resize", measureTexts);
       requestAnimationFrame(animate);
     }
   </script>
