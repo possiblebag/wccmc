@@ -15,44 +15,12 @@
       margin: 0;
       padding: 2rem 1rem;
       overflow-x: hidden;
-      background: #ff69ff;
+      background: #000;
       color: white;
       font-family: sans-serif;
     }
 
-    /* Decorative text moving behind the page content */
-    .bouncing-text {
-      position: fixed;
-      top: 0;
-      left: 0;
-      z-index: 0;
-      pointer-events: none;
-      color: #000;
-      opacity: 0.22;
-      font-size: clamp(1.5rem, 6vw, 3.5rem);
-      font-weight: 800;
-      white-space: nowrap;
-      will-change: transform;
-    }
-
-    .bouncing-text.rainbow {
-      background: linear-gradient(
-        90deg,
-        #ff3030,
-        #ff9d00,
-        #fff000,
-        #30e85b,
-        #36baff,
-        #bd5cff
-      );
-      background-clip: text;
-      -webkit-background-clip: text;
-      color: transparent;
-    }
-
     main {
-      position: relative;
-      z-index: 1;
       max-width: 900px;
       margin: 0 auto;
     }
@@ -93,6 +61,30 @@
       border-radius: 0.75rem;
     }
 
+    #term-display {
+      margin: 1rem 0;
+      line-height: 1.6;
+    }
+
+    #next-term-btn {
+      padding: 0.65rem 1rem;
+      border: 1px solid #ffffff88;
+      border-radius: 0.5rem;
+      background: #222;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #next-term-btn:hover {
+      background: #444;
+    }
+
+    #next-term-btn:focus-visible {
+      outline: 2px solid #ff9dff;
+      outline-offset: 3px;
+    }
+
     a {
       color: #ff9dff;
       overflow-wrap: anywhere;
@@ -102,17 +94,13 @@
       color: white;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .bouncing-text {
-        display: none;
-      }
+    .email-box {
+      margin-top: 2.5rem;
     }
   </style>
 </head>
 
 <body>
-  <div id="bouncingTextLayer" aria-hidden="true"></div>
-
   <main>
     <div class="box">
       <header>
@@ -133,6 +121,17 @@
         </p>
       </section>
 
+      <section class="workshops" aria-labelledby="terms-heading">
+        <div id="synth-term-container">
+          <h2 id="terms-heading">the language of computer music</h2>
+          <div id="term-display" aria-live="polite">
+            <strong id="term-name"></strong>:
+            <span id="term-definition"></span>
+          </div>
+          <button id="next-term-btn" type="button">Next Term</button>
+        </div>
+      </section>
+
       <section class="workshops" aria-labelledby="resources-heading">
         <h2 id="resources-heading">Resources</h2>
         <p>
@@ -146,7 +145,10 @@
           </a>
         </p>
       </section>
+    </div>
 
+    <section class="box email-box" aria-labelledby="email-heading">
+      <h2 id="email-heading">Stay in touch</h2>
       <p>
         Email us to join the mailing list and stay up to date on workshops
         and other happenings:
@@ -154,173 +156,84 @@
           wataugacountycomputermusiccenter@proton.me
         </a>
       </p>
-    </div>
+    </section>
   </main>
 
   <script>
-    const layer = document.getElementById("bouncingTextLayer");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const textCount = 27;
-    const texts = [];
+    (function() {
+      const synthTerms = [
+        { term: "Additive Synthesis", def: "The opposite of subtractive synthesis, additive synths build sounds by layering multiple sine waves, each representing a harmonic of the desired tone." },
+        { term: "ADSR", def: "Attack, Decay, Sustain, Release – the four stages of an envelope that shape how a sound evolves over time, from the moment a key is pressed to when it’s released." },
+        { term: "Amplifier/VCA (Voltage-Controlled Amplifier)", def: "Controls the final volume of a sound, typically in response to a control voltage or envelope." },
+        { term: "Amplitude", def: "More typically referred to as volume, amplitude is the strength or height of a waveform, which directly affects how loud the sound is." },
+        { term: "Analog/Analogue", def: "Analog hardware and signals use electrical circuits to generate and shape sound." },
+        { term: "Arpeggiator", def: "A type of sequencer that plays the individual notes of a chord in a cascading pattern, be it ascending, descending, or something a little more random." },
+        { term: "Attenuator", def: "A control that reduces the strength of a signal, often used to fine-tune modulation depth or output levels." },
+        { term: "Chorus", def: "An effect that thickens a sound by duplicating it and slightly detuning or delaying the copies, simulating multiple instruments playing at once." },
+        { term: "Clock", def: "A rhythmic pulse that acts as a timing reference, which you can use to synchronise sequencers, arpeggiators, and other time-based modules or gear." },
+        { term: "CV", def: "Control Voltage is a control method you can use on almost any parameter, like pitch or filter cutoff." },
+        { term: "Cutoff", def: "The frequency point at which a filter begins to reduce or eliminate certain frequencies." },
+        { term: "Delay", def: "An effect that plays a copy of a sound after a short, definable period, often with feedback, to create space-filling echoes or rhythmic repetitions." },
+        { term: "Digital", def: "The opposite of analogue, digital synths use computer-based processing to generate and shape sound." },
+        { term: "Distortion", def: "Adds grit, warmth, or aggression by clipping the waveform and generating additional harmonics." },
+        { term: "Envelope", def: "Shapes a sound’s dynamics over time using Attack, Decay, Sustain, and Release phases to control volume, filter, or pitch behaviour." },
+        { term: "Eurorack", def: "A physical modular synth format with standardised dimensions and power." },
+        { term: "Filter/VCF (Voltage-Controlled Filter)", def: "A filter alters tone by reducing or boosting certain frequencies, using voltage inputs to control its behaviour." },
+        { term: "Frequency Modulation (FM)", def: "Frequency modulation uses a controlled voltage to affect an oscillator’s waveform, affecting parameters like pitch, and volume." },
+        { term: "Gate", def: "A signal that tells the synth when to start and stop a note, essentially acting as an on/off switch for sound generation." },
+        { term: "Glide/Portamento", def: "Smoothly slides the pitch between notes instead of jumping directly from one to another." },
+        { term: "Hybrid", def: "Combines analogue warmth with the versatility of digital components into a single synthesizer." },
+        { term: "LFO (Low-Frequency Oscillator)", def: "A slow-moving oscillator that’s typically used to modulate parameters like pitch, filter, or volume over time." },
+        { term: "MIDI (Musical Instrument Digital Interface)", def: "A digital communication protocol that allows electronic instruments and software to send and receive performance data." },
+        { term: "Modulation", def: "The act of altering a synth parameter over time to create changes in your signal." },
+        { term: "Monophonic", def: "Refers to a synth that can only play one note at a time, often used for basslines and leads." },
+        { term: "Noise", def: "A non-pitched, static-like sound source, often used for percussive hits, effects, or to add texture." },
+        { term: "Oscillator (OSC)", def: "The sound source of a synth that generates a repeating waveform, forming the core of the instrument’s tone." },
+        { term: "Patch", def: "A saved or manually created configuration of synth settings, routing, and modulation that defines a particular sound." },
+        { term: "Patching", def: "Physically or digitally connecting different modules or components to create a custom signal or modulation path." },
+        { term: "Polyphony", def: "How many notes, or voices, a synth can play at the same time." },
+        { term: "Pulse", def: "A waveform characterised by a sharp, buzzy tone, often used for its rhythmic energy and adjustable pulse width." },
+        { term: "Pulse Width", def: "How long it takes for a waveform to travel from its highest to lowest points, or peak and trough." },
+        { term: "Resonance", def: "Boosts the frequencies at the filter’s cutoff point, emphasising certain tones and adding squelch or sharpness." },
+        { term: "Reverb", def: "An effect that simulates sound reflecting off surfaces in spaces of varying size, creating a sense of real depth and ambience." },
+        { term: "Sample", def: "A pre-recorded audio clip or waveform that can be played back and manipulated within a synth or sampler." },
+        { term: "Saw", def: "A waveform known for its bright, edgy character that’s rich in harmonics." },
+        { term: "Self-Oscillation", def: "The feedback that’s generated when a highly resonant filter begins producing its own tone." },
+        { term: "Sequencer", def: "A tool that plays a programmed series of notes or patterns in a loop, controlling a synth automatically." },
+        { term: "Sine", def: "A smooth, pure waveform with little to no harmonics, often used for sub-bass or mellow tones." },
+        { term: "Square", def: "A hollow-sounding waveform with odd harmonics that’s often used in chiptune or retro synth sounds." },
+        { term: "Subtractive Synthesis", def: "The process of shaping sound by filtering out the unwanted parts of a waveform to sculpt a desired tone." },
+        { term: "Sync", def: "Keeps multiple synths, sequencers, or effects units running in time with each other." },
+        { term: "Triangle", def: "A soft, rounded waveform that sounds like a mellow version of a sine wave." },
+        { term: "Unison", def: "When multiple voices play the same note slightly detuned from each other, creating a thick, lush sound." },
+        { term: "Waveform", def: "The shape of a sound wave, which determines its starting tonal character." },
+        { term: "Wavetable Synthesis", def: "A synthesis method that uses a table of stored waveforms, allowing you to scan or morph through different timbres." }
+      ];
 
-    let lastTime = 0;
-    let nextSyncAt = 0;
-    let syncUntil = 0;
-    let syncVelocity = { x: 0, y: 0 };
+      let pool = [];
 
-    function randomBetween(min, max) {
-      return Math.random() * (max - min) + min;
-    }
-
-    function randomVelocity() {
-      const angle = randomBetween(0, Math.PI * 2);
-      const speed = randomBetween(0.7, 2.8);
-
-      return {
-        x: Math.cos(angle) * speed,
-        y: Math.sin(angle) * speed
-      };
-    }
-
-    function alternatingCase(value) {
-      let letterIndex = 0;
-
-      return [...value].map(character => {
-        if (!/[a-z]/i.test(character)) return character;
-
-        const result = letterIndex % 2 === 0
-          ? character.toLowerCase()
-          : character.toUpperCase();
-
-        letterIndex++;
-        return result;
-      }).join("");
-    }
-
-    function shuffled(items) {
-      for (let i = items.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [items[i], items[j]] = [items[j], items[i]];
-      }
-
-      return items;
-    }
-
-    function createText(format) {
-      const element = document.createElement("div");
-      element.className = "bouncing-text";
-
-      if (format === "rainbow") {
-        element.classList.add("rainbow");
-        element.textContent = "WCCMC.NET";
-      } else if (format === "alternating") {
-        element.textContent = alternatingCase("WCCMC.NET");
-      } else {
-        element.textContent = "WCCMC.NET";
-      }
-
-      element.style.fontSize =
-        `clamp(${randomBetween(1.3, 2.4)}rem, ${randomBetween(4, 7)}vw, ${randomBetween(2.5, 4)}rem)`;
-      element.style.opacity = randomBetween(0.12, 0.28).toFixed(2);
-      layer.appendChild(element);
-
-      const bounds = element.getBoundingClientRect();
-      const velocity = randomVelocity();
-
-      return {
-        element,
-        x: randomBetween(0, Math.max(0, window.innerWidth - bounds.width)),
-        y: randomBetween(0, Math.max(0, window.innerHeight - bounds.height)),
-        dx: velocity.x,
-        dy: velocity.y,
-        width: bounds.width,
-        height: bounds.height,
-        wasSyncing: false
-      };
-    }
-
-    function measureTexts() {
-      for (const text of texts) {
-        const bounds = text.element.getBoundingClientRect();
-        text.width = bounds.width;
-        text.height = bounds.height;
-        text.x = Math.min(text.x, Math.max(0, window.innerWidth - text.width));
-        text.y = Math.min(text.y, Math.max(0, window.innerHeight - text.height));
-      }
-    }
-
-    function scheduleSync(now) {
-      nextSyncAt = now + randomBetween(7000, 14000);
-    }
-
-    function beginSync(now) {
-      syncVelocity = randomVelocity();
-      syncUntil = now + randomBetween(900, 1700);
-      scheduleSync(now);
-    }
-
-    function animate(now) {
-      const delta = lastTime ? Math.min((now - lastTime) / 16.67, 2) : 1;
-      lastTime = now;
-
-      if (now >= nextSyncAt) {
-        beginSync(now);
-      }
-
-      for (const text of texts) {
-        const syncing = now < syncUntil;
-
-        if (syncing) {
-          text.x += syncVelocity.x * delta;
-          text.y += syncVelocity.y * delta;
-          text.wasSyncing = true;
-        } else {
-          if (text.wasSyncing) {
-            const velocity = randomVelocity();
-            text.dx = velocity.x;
-            text.dy = velocity.y;
-            text.wasSyncing = false;
-          }
-
-          text.x += text.dx * delta;
-          text.y += text.dy * delta;
+      function getRandomTerm() {
+        if (pool.length === 0) {
+          pool = [...synthTerms];
         }
 
-        const maxX = Math.max(0, window.innerWidth - text.width);
-        const maxY = Math.max(0, window.innerHeight - text.height);
-
-        if (text.x <= 0 || text.x >= maxX) {
-          text.x = Math.max(0, Math.min(text.x, maxX));
-          if (!syncing) text.dx *= -1;
-        }
-
-        if (text.y <= 0 || text.y >= maxY) {
-          text.y = Math.max(0, Math.min(text.y, maxY));
-          if (!syncing) text.dy *= -1;
-        }
-
-        text.element.style.transform = `translate(${text.x}px, ${text.y}px)`;
+        const index = Math.floor(Math.random() * pool.length);
+        return pool.splice(index, 1)[0];
       }
 
-      requestAnimationFrame(animate);
-    }
+      const nameEl = document.getElementById("term-name");
+      const defEl = document.getElementById("term-definition");
+      const btn = document.getElementById("next-term-btn");
 
-    if (!reducedMotion.matches) {
-      const formats = shuffled([
-        ...Array(9).fill("rainbow"),
-        ...Array(9).fill("alternating"),
-        ...Array(9).fill("plain")
-      ]);
-
-      for (const format of formats) {
-        texts.push(createText(format));
+      function updateDisplay() {
+        const item = getRandomTerm();
+        nameEl.textContent = item.term;
+        defEl.textContent = item.def;
       }
 
-      measureTexts();
-      scheduleSync(performance.now());
-      window.addEventListener("resize", measureTexts);
-      requestAnimationFrame(animate);
-    }
+      btn.addEventListener("click", updateDisplay);
+      updateDisplay();
+    })();
   </script>
 </body>
 </html>
